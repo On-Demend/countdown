@@ -7,7 +7,8 @@
     <style>
         :root {
             --primary: #05141F;
-            --primary-glow: #bb162c;
+            --primary-glow-pm: #bb162c;
+            --primary-glow-am: #002c5f;
             --bg: #d6d6d6;
             --card-bg: #f9f9fb;
             --clock-bg: #6e6e73;
@@ -15,6 +16,12 @@
             --text-light: #ffffff;
             --border: rgba(0, 0, 0, 0.05);
             --danger: #ff3b30;
+            --btn-secondary-bg: #e8e8ed;
+            --current-glow: var(--primary-glow-pm);
+        }
+
+        body.am-mode {
+            --current-glow: var(--primary-glow-am);
         }
 
         body {
@@ -26,21 +33,21 @@
             align-items: center;
             height: 100vh;
             margin: 0;
-            padding-top: 40px;
+            padding: 0;
         }
 
         .fixed-clock {
             background: var(--clock-bg);
             color: var(--text-light);
             padding: 12px 24px;
-            border-radius: 8px;
+            border-radius: 12px 12px 12px 12px;
             font-size: 2.2rem;
             font-weight: 600;
             display: flex;
             align-items: baseline;
             gap: 8px;
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-            margin-bottom: 60px;
+            margin-bottom: 80px;
         }
 
         .fixed-clock .time-ampm {
@@ -86,8 +93,13 @@
         #progress-bar {
             height: 100%;
             width: 0%;
-            background: var(--primary-glow);
+            background: var(--current-glow);
             transition: width 0.4s ease;
+        }
+
+        #progress-percent {
+            font-weight: 800;
+            font-size: 1.4rem;
         }
 
         .btn-group {
@@ -95,6 +107,14 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
+        }
+
+        .active-actions {
+            display: none;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
         }
 
         button {
@@ -110,29 +130,29 @@
         .btn-primary { 
             background: var(--primary); 
             color: white; 
-            animation: pulse-red 2s infinite;
+            animation: pulse-glow 2s infinite;
+            width: 100%;
         }
 
-        @keyframes pulse-red {
-            0% {
-                background-color: var(--primary);
-                box-shadow: 0 0 0 0 rgba(187, 22, 44, 0.4);
-            }
-            50% {
-                background-color: var(--primary-glow);
-                box-shadow: 0 0 0 15px rgba(187, 22, 44, 0);
-            }
-            100% {
-                background-color: var(--primary);
-                box-shadow: 0 0 0 0 rgba(187, 22, 44, 0);
-            }
+        @keyframes pulse-glow {
+            0% { background-color: var(--primary); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.1); }
+            50% { background-color: var(--current-glow); box-shadow: 0 0 0 15px rgba(0, 0, 0, 0); }
+            100% { background-color: var(--primary); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
         }
 
         .btn-primary:hover { 
             opacity: 0.9; 
             transform: translateY(-1px); 
             animation: none;
-            background-color: var(--primary-glow);
+            background-color: var(--current-glow);
+        }
+
+        .btn-secondary {
+            background: var(--btn-secondary-bg);
+            color: var(--text-dark);
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            flex: 1;
         }
 
         .btn-reset {
@@ -141,7 +161,6 @@
             font-size: 0.9rem;
             text-decoration: underline;
             padding: 5px;
-            display: none;
         }
 
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(4px); }
@@ -152,7 +171,7 @@
 <body>
 
     <div class="fixed-clock">
-        <span id="top-time-display">00:00:00</span>
+        <span id="top-time-display">00:00</span>
         <span class="time-ampm" id="top-ampm-display">PM</span>
     </div>
 
@@ -161,9 +180,9 @@
         <div id="timer-display">--:--:--</div>
         
         <div id="countdown-info" style="display: none;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: #515154;">
-                <span>Progress</span>
-                <span id="progress-percent" style="font-weight: bolder;">0%</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; color: #515154; margin-bottom: 5px;">
+                <span style="font-size: 0.9rem;">Progress</span>
+                <span id="progress-percent">0%</span>
             </div>
             <div class="progress-container">
                 <div id="progress-bar"></div>
@@ -172,7 +191,10 @@
 
         <div class="btn-group">
             <button id="main-btn" class="btn-primary" onclick="openModal()">목표 설정</button>
-            <button id="reset-btn" class="btn-reset" onclick="resetAll()">Reset</button>
+            <div id="active-actions" class="active-actions">
+                <button id="detail-btn" class="btn-secondary" onclick="toggleDetail()">Detail ON</button>
+                <button id="reset-btn" class="btn-reset" onclick="resetAll()">Reset</button>
+            </div>
         </div>
     </div>
 
@@ -190,13 +212,14 @@
             </select>
             
             <button class="btn-primary" onclick="startCountdown()">Start</button>
-            <button style="background: #f2f2f7; color: #1d1d1f;" onclick="closeModal()">Cancel</button>
+            <button style="background: #f2f2f7; color: #1d1d1f; width: 100%; border-radius: 14px; padding: 14px;" onclick="closeModal()">Cancel</button>
         </div>
     </div>
 
     <script>
         let timerInterval = null;
         let startTime, targetTime, unit;
+        let isDetail = true;
 
         function updateTopClock() {
             const now = new Date();
@@ -204,8 +227,14 @@
             const m = String(now.getMinutes()).padStart(2, '0');
             const s = String(now.getSeconds()).padStart(2, '0');
             const ampm = h >= 12 ? 'PM' : 'AM';
-            h = h % 12 || 12;
             
+            if (ampm === 'AM') {
+                document.body.classList.add('am-mode');
+            } else {
+                document.body.classList.remove('am-mode');
+            }
+
+            h = h % 12 || 12;
             document.getElementById('top-time-display').innerText = `${h}:${m}`;
             document.getElementById('top-ampm-display').innerText = ampm;
 
@@ -226,6 +255,12 @@
 
         function closeModal() { document.getElementById('setupModal').style.display = 'none'; }
 
+        function toggleDetail() {
+            isDetail = !isDetail;
+            document.getElementById('detail-btn').innerText = isDetail ? "Detail ON" : "Detail OFF";
+            if (timerInterval) updateTimer();
+        }
+
         function startCountdown() {
             const val = document.getElementById('targetInput').value;
             if (!val) return;
@@ -240,7 +275,7 @@
             document.getElementById('status-label').innerText = "Time Remaining";
             document.getElementById('countdown-info').style.display = 'block';
             document.getElementById('main-btn').style.display = 'none';
-            document.getElementById('reset-btn').style.display = 'inline-block';
+            document.getElementById('active-actions').style.display = 'flex';
             document.getElementById('timer-display').classList.add('timer-counting');
 
             timerInterval = setInterval(updateTimer, 1000);
@@ -258,38 +293,50 @@
                 document.getElementById('timer-display').classList.remove('timer-counting');
                 document.getElementById('timer-display').style.color = 'var(--primary)';
                 document.getElementById('progress-bar').style.width = "100%";
+                document.getElementById('progress-percent').innerText = "100%";
                 return;
             }
 
-            const progress = Math.min(((now - startTime) / total) * 100, 100).toFixed(1);
-            document.getElementById('progress-percent').innerText = progress + "%";
-            document.getElementById('progress-bar').style.width = progress + "%";
+            const rawProgress = Math.min(((now - startTime) / total) * 100, 100);
+            document.getElementById('progress-percent').innerText = isDetail ? rawProgress.toFixed(1) + "%" : Math.floor(rawProgress) + "%";
+            document.getElementById('progress-bar').style.width = rawProgress + "%";
 
             const sec = Math.floor(remain / 1000);
             if (unit === "hour") {
-                const h = Math.floor(sec / 3600);
-                const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-                const s = String(sec % 60).padStart(2, '0');
-                document.getElementById('timer-display').innerText = `${h}:${m}:${s}`;
+                if (isDetail) {
+                    const h = Math.floor(sec / 3600);
+                    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+                    const s = String(sec % 60).padStart(2, '0');
+                    document.getElementById('timer-display').innerText = `${h}:${m}:${s}`;
+                } else {
+                    const totalMin = Math.ceil(sec / 60);
+                    const h = Math.floor(totalMin / 60);
+                    const m = String(totalMin % 60).padStart(2, '0');
+                    document.getElementById('timer-display').innerText = `${h}:${m}`;
+                }
             } else if (unit === "min") {
-                document.getElementById('timer-display').innerText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+                if (isDetail) {
+                    document.getElementById('timer-display').innerText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+                } else {
+                    document.getElementById('timer-display').innerText = `${Math.ceil(sec / 60)}`;
+                }
             } else {
-                document.getElementById('timer-display').innerText = `${sec}s`;
+                document.getElementById('timer-display').innerText = `${sec}`;
             }
         }
 
         function resetAll() {
             clearInterval(timerInterval);
             timerInterval = null;
-            
+            isDetail = true;
+            document.getElementById('detail-btn').innerText = "Detail ON";
             document.getElementById('status-label').innerText = "Now";
             document.getElementById('countdown-info').style.display = 'none';
             document.getElementById('main-btn').style.display = 'block';
-            document.getElementById('reset-btn').style.display = 'none';
+            document.getElementById('active-actions').style.display = 'none';
             document.getElementById('progress-bar').style.width = "0%";
             document.getElementById('timer-display').classList.remove('timer-counting');
             document.getElementById('timer-display').style.color = 'var(--text-dark)';
-            
             updateTopClock();
         }
     </script>
