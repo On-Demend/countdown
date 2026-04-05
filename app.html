@@ -9,7 +9,7 @@
             --primary: #05141F;
             --primary-glow-pm: #bb162c;
             --primary-glow-am: #002c5f;
-            --bg: #d6d6d6;
+            --bg: #e9e9e9;
             --card-bg: #f9f9fb;
             --clock-bg: #6e6e73;
             --text-dark: #1d1d1f;
@@ -220,6 +220,7 @@
         let timerInterval = null;
         let startTime, targetTime, unit;
         let isDetail = true;
+        let pipWindow = null;
 
         function updateTopClock() {
             const now = new Date();
@@ -257,9 +258,65 @@
 
         function toggleDetail() {
             isDetail = !isDetail;
-            document.getElementById('detail-btn').innerText = isDetail ? "Detail ON" : "Detail OFF";
+            const label = isDetail ? "Detail ON" : "Detail OFF";
+            document.getElementById('detail-btn').innerText = label;
+            if (pipWindow) {
+                pipWindow.document.getElementById('pip-detail-btn').innerText = label;
+            }
             if (timerInterval) updateTimer();
         }
+
+        async function enterPiP() {
+            if (!timerInterval || pipWindow || !window.documentPictureInPicture) return;
+
+            try {
+                pipWindow = await window.documentPictureInPicture.requestWindow({ width: 150, height: 80 });
+                
+                const style = pipWindow.document.createElement("style");
+                style.textContent = `
+                    body { 
+                        background: #ffffff; font-family: -apple-system, sans-serif; 
+                        display: flex; flex-direction: column; align-items: center; justify-content: center; 
+                        height: 100vh; margin: 0; overflow: hidden; position: relative;
+                    }
+                    #pip-display { font-size: 1.4rem; font-weight: 800; color: #05141F; margin-top: -8px; letter-spacing: -0.5px; }
+                    #pip-pct { font-size: 0.75rem; font-weight: 700; color: #515154; margin-bottom: 3px; }
+                    #pip-detail-btn { padding: 2px 6px; border-radius: 4px; border: none; background: #e8e8ed; cursor: pointer; font-size: 0.6rem; font-weight: 600; }
+                    .pip-progress-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(0,0,0,0.05); }
+                    #pip-bar { height: 100%; width: 0%; }
+                `;
+                pipWindow.document.head.appendChild(style);
+
+                const container = pipWindow.document.createElement("div");
+                container.style.textAlign = "center";
+                container.innerHTML = `
+                    <div id="pip-display">--:--:--</div>
+                    <div id="pip-pct">0%</div>
+                    <button id="pip-detail-btn">${isDetail ? "Detail ON" : "Detail OFF"}</button>
+                    <div class="pip-progress-wrap"><div id="pip-bar"></div></div>
+                `;
+                pipWindow.document.body.appendChild(container);
+
+                pipWindow.document.getElementById('pip-detail-btn').onclick = toggleDetail;
+                pipWindow.addEventListener("pagehide", () => { pipWindow = null; });
+                updateTimer();
+            } catch (e) {
+                pipWindow = null;
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+                if (timerInterval && !pipWindow) {
+                    enterPiP();
+                }
+            } else {
+                if (pipWindow) {
+                    pipWindow.close();
+                    pipWindow = null;
+                }
+            }
+        });
 
         function startCountdown() {
             const val = document.getElementById('targetInput').value;
@@ -278,8 +335,9 @@
             document.getElementById('active-actions').style.display = 'flex';
             document.getElementById('timer-display').classList.add('timer-counting');
 
-            timerInterval = setInterval(updateTimer, 1000);
             updateTimer();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
         }
 
         function updateTimer() {
@@ -289,46 +347,70 @@
 
             if (remain <= 0) {
                 clearInterval(timerInterval);
-                document.getElementById('timer-display').innerText = "COMPLETE";
+                timerInterval = null;
+                const completeStr = "COMPLETE";
+                document.getElementById('timer-display').innerText = completeStr;
                 document.getElementById('timer-display').classList.remove('timer-counting');
                 document.getElementById('timer-display').style.color = 'var(--primary)';
                 document.getElementById('progress-bar').style.width = "100%";
                 document.getElementById('progress-percent').innerText = "100%";
+                document.title = "Count Down";
+                
+                if (pipWindow) {
+                    pipWindow.document.getElementById('pip-display').innerText = completeStr;
+                    pipWindow.document.getElementById('pip-pct').innerText = "100%";
+                    pipWindow.document.getElementById('pip-bar').style.width = "100%";
+                }
                 return;
             }
 
             const rawProgress = Math.min(((now - startTime) / total) * 100, 100);
-            document.getElementById('progress-percent').innerText = isDetail ? rawProgress.toFixed(1) + "%" : Math.floor(rawProgress) + "%";
+            const progressText = isDetail ? rawProgress.toFixed(1) + "%" : Math.floor(rawProgress) + "%";
+            document.getElementById('progress-percent').innerText = progressText;
             document.getElementById('progress-bar').style.width = rawProgress + "%";
 
             const sec = Math.floor(remain / 1000);
+            let displayStr = "";
+
             if (unit === "hour") {
                 if (isDetail) {
                     const h = Math.floor(sec / 3600);
                     const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
                     const s = String(sec % 60).padStart(2, '0');
-                    document.getElementById('timer-display').innerText = `${h}:${m}:${s}`;
+                    displayStr = `${h}:${m}:${s}`;
                 } else {
                     const totalMin = Math.ceil(sec / 60);
                     const h = Math.floor(totalMin / 60);
                     const m = String(totalMin % 60).padStart(2, '0');
-                    document.getElementById('timer-display').innerText = `${h}:${m}`;
+                    displayStr = `${h}:${m}`;
                 }
             } else if (unit === "min") {
-                if (isDetail) {
-                    document.getElementById('timer-display').innerText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-                } else {
-                    document.getElementById('timer-display').innerText = `${Math.ceil(sec / 60)}`;
-                }
+                displayStr = isDetail ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${Math.ceil(sec / 60)}`;
             } else {
-                document.getElementById('timer-display').innerText = `${sec}`;
+                displayStr = `${sec}`;
+            }
+
+            document.getElementById('timer-display').innerText = displayStr;
+            document.title = `${displayStr} • ${progressText}`;
+
+            if (pipWindow) {
+                const pipBar = pipWindow.document.getElementById('pip-bar');
+                const pipDisplay = pipWindow.document.getElementById('pip-display');
+                const pipPct = pipWindow.document.getElementById('pip-pct');
+                if (pipDisplay) pipDisplay.innerText = displayStr;
+                if (pipPct) pipPct.innerText = progressText;
+                if (pipBar) {
+                    pipBar.style.width = rawProgress + "%";
+                    pipBar.style.backgroundColor = getComputedStyle(document.body).getPropertyValue('--current-glow');
+                }
             }
         }
 
         function resetAll() {
-            clearInterval(timerInterval);
-            timerInterval = null;
+            if (pipWindow) { pipWindow.close(); pipWindow = null; }
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             isDetail = true;
+            document.title = "Count Down";
             document.getElementById('detail-btn').innerText = "Detail ON";
             document.getElementById('status-label').innerText = "Now";
             document.getElementById('countdown-info').style.display = 'none';
