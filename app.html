@@ -6,166 +6,229 @@
     <link rel="icon" href="appicon.png" type="image/png">
     <style>
         :root {
-            --primary: #05141F;
-            --primary-glow-pm: #bb162c;
-            --primary-glow-am: #002c5f;
-            --bg: #e9e9e9;
-            --card-bg: #f9f9fb;
-            --clock-bg: #6e6e73;
+            --primary: #000000;
+            --primary-glow-pm: #ff2d55;
+            --primary-glow-am: #007aff;
+            --bg: #f5f5f7;
+            --card-bg: rgba(255, 255, 255, 0.75);
             --text-dark: #1d1d1f;
-            --text-light: #ffffff;
-            --border: rgba(0, 0, 0, 0.05);
+            --text-secondary: #86868b;
+            --border: rgba(0, 0, 0, 0.08);
             --danger: #ff3b30;
             --btn-secondary-bg: #e8e8ed;
             --current-glow: var(--primary-glow-pm);
         }
 
-        body.am-mode {
-            --current-glow: var(--primary-glow-am);
+        [data-theme="dark"] {
+            --primary: #ffffff;
+            --bg: #000000;
+            --card-bg: rgba(28, 28, 30, 0.75);
+            --text-dark: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --border: rgba(255, 255, 255, 0.12);
+            --btn-secondary-bg: #2c2c2e;
         }
+
+        body.am-mode { --current-glow: var(--primary-glow-am); }
 
         body {
             background: var(--bg);
             color: var(--text-dark);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             height: 100vh;
             margin: 0;
-            padding: 0;
+            transition: background 0.5s ease;
+            overflow: hidden;
         }
 
         .fixed-clock {
-            background: var(--clock-bg);
-            color: var(--text-light);
-            padding: 12px 24px;
-            border-radius: 12px 12px 12px 12px;
-            font-size: 2.2rem;
-            font-weight: 600;
+            position: absolute;
+            top: 50px;
+            font-size: 3rem;
+            font-weight: 700;
             display: flex;
             align-items: baseline;
-            gap: 8px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-            margin-bottom: 80px;
+            gap: 12px;
+            letter-spacing: -0.03em;
+            color: var(--text-dark);
         }
 
         .fixed-clock .time-ampm {
-            font-size: 1.1rem;
-            font-weight: 500;
-            opacity: 0.8;
-            text-transform: uppercase;
+            font-size: 1.2rem;
+            opacity: 0.5;
+            font-weight: 600;
         }
 
         .card {
             background: var(--card-bg);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
             border: 1px solid var(--border);
-            border-radius: 32px;
-            padding: 3rem;
+            border-radius: 42px;
+            padding: 4rem;
             text-align: center;
-            width: 420px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
-            position: relative;
+            width: 440px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.12);
+        }
+
+        #status-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.01em;
         }
 
         #timer-display {
-            font-size: 4rem;
+            font-size: 5rem;
             font-weight: 800;
-            margin: 1rem 0;
-            letter-spacing: -1px;
+            margin: 0.2rem 0;
+            letter-spacing: -0.04em;
             font-variant-numeric: tabular-nums;
-            transition: color 2s ease;
+            color: var(--primary);
         }
 
-        .timer-counting {
-            color: var(--primary);
+        #not-started-msg {
+            color: var(--danger);
+            font-size: 0.9rem;
+            font-weight: 700;
+            height: 1.5rem;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            visibility: hidden;
+            letter-spacing: -0.01em;
         }
 
         .progress-container {
             width: 100%;
-            height: 10px;
-            background: rgba(0, 0, 0, 0.05);
+            height: 12px;
+            background: rgba(120, 120, 128, 0.15);
             border-radius: 20px;
             overflow: hidden;
-            margin: 15px 0;
+            margin: 20px 0;
         }
 
         #progress-bar {
             height: 100%;
             width: 0%;
             background: var(--current-glow);
-            transition: width 0.4s ease;
+            box-shadow: 0 0 15px var(--current-glow);
+            transition: width 0.6s cubic-bezier(0.33, 1, 0.68, 1);
         }
 
         #progress-percent {
             font-weight: 800;
-            font-size: 1.4rem;
+            font-size: 2rem;
+            letter-spacing: -0.02em;
         }
 
         .btn-group {
-            margin-top: 20px;
+            margin-top: 35px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 16px;
         }
 
         .active-actions {
             display: none;
-            gap: 15px;
-            align-items: center;
-            justify-content: center;
+            gap: 12px;
             width: 100%;
         }
 
         button {
-            padding: 14px 28px;
-            border-radius: 14px;
+            padding: 18px 28px;
+            border-radius: 20px;
             border: none;
             cursor: pointer;
-            font-weight: 600;
-            font-size: 1rem;
-            transition: all 0.2s;
+            font-weight: 700;
+            font-size: 1.05rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .btn-primary { 
             background: var(--primary); 
-            color: white; 
-            animation: pulse-glow 2s infinite;
+            color: var(--bg); 
             width: 100%;
+            animation: pulse-bg 2.5s infinite ease-in-out;
         }
 
-        @keyframes pulse-glow {
+        @keyframes pulse-bg {
             0% { background-color: var(--primary); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.1); }
             50% { background-color: var(--current-glow); box-shadow: 0 0 0 15px rgba(0, 0, 0, 0); }
-            100% { background-color: var(--primary); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+            100% { background-color: var(--primary); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.1); }
         }
 
-        .btn-primary:hover { 
-            opacity: 0.9; 
-            transform: translateY(-1px); 
-            animation: none;
-            background-color: var(--current-glow);
-        }
+        .btn-primary:hover { transform: scale(1.02); }
 
         .btn-secondary {
             background: var(--btn-secondary-bg);
             color: var(--text-dark);
-            padding: 10px 20px;
-            font-size: 0.9rem;
             flex: 1;
         }
 
         .btn-reset {
-            background: transparent;
-            color: var(--danger);
-            font-size: 0.9rem;
-            text-decoration: underline;
-            padding: 5px;
+            background: var(--danger);
+            color: white;
+            flex: 1;
+            box-shadow: 0 8px 20px rgba(255, 59, 48, 0.25);
         }
 
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(4px); }
-        .modal-content { background: white; padding: 2.5rem; border-radius: 24px; width: 340px; display: flex; flex-direction: column; gap: 15px; }
-        input, select { padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 1rem; }
+        .modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); justify-content: center; align-items: center; 
+            z-index: 2000; backdrop-filter: blur(15px); 
+        }
+
+        .modal-content { 
+            background: var(--card-bg); padding: 3rem; border-radius: 38px; width: 380px; 
+            display: flex; flex-direction: column; gap: 20px; color: var(--text-dark);
+            border: 1px solid var(--border);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.2);
+        }
+
+        input, select { 
+            padding: 16px; border-radius: 14px; border: 1px solid var(--border); 
+            font-size: 1rem; background: var(--bg); color: var(--text-dark);
+            outline: none; transition: border-color 0.3s;
+        }
+
+        input:focus { border-color: var(--current-glow); }
+
+        .switch-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--btn-secondary-bg);
+            padding: 12px 18px;
+            border-radius: 16px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider { background-color: var(--current-glow); }
+        input:checked + .slider:before { transform: translateX(20px); }
     </style>
 </head>
 <body>
@@ -176,12 +239,13 @@
     </div>
 
     <div class="card">
-        <div id="status-label" style="color: #86868b; font-weight: 500;">Now</div>
+        <div id="status-label">Current time</div>
         <div id="timer-display">--:--:--</div>
+        <div id="not-started-msg">Event has not started yet.</div>
         
         <div id="countdown-info" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; color: #515154; margin-bottom: 5px;">
-                <span style="font-size: 0.9rem;">Progress</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 1rem; opacity: 0.5; font-weight: 600;">Completion Rate</span>
                 <span id="progress-percent">0%</span>
             </div>
             <div class="progress-container">
@@ -190,9 +254,10 @@
         </div>
 
         <div class="btn-group">
-            <button id="main-btn" class="btn-primary" onclick="openModal()">목표 설정</button>
+            <button id="main-btn" class="btn-primary" onclick="openModal()">Create events</button>
             <div id="active-actions" class="active-actions">
                 <button id="detail-btn" class="btn-secondary" onclick="toggleDetail()">Detail ON</button>
+                <button id="theme-btn" class="btn-secondary" onclick="cycleTheme()">Sys</button>
                 <button id="reset-btn" class="btn-reset" onclick="resetAll()">Reset</button>
             </div>
         </div>
@@ -200,27 +265,40 @@
 
     <div id="setupModal" class="modal">
         <div class="modal-content">
-            <h2 style="margin: 0 0 10px 0;">Start</h2>
-            <label style="font-size: 0.85rem; color: #666;">End</label>
+            <h2 style="margin: 0; letter-spacing: -0.03em; font-size: 1.8rem;">Setup</h2>
+            
+            <input type="text" id="titleInput" placeholder="Event Title">
+
+            <div class="switch-wrapper">
+                <span style="font-size: 0.95rem; font-weight: 600; opacity: 0.8;">Manually Specify Start Time</span>
+                <label class="switch">
+                    <input type="checkbox" id="useStartToggle" onchange="toggleStartInput()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <input type="datetime-local" id="startInput" style="display: none;">
+
+            <label style="font-size: 0.85rem; opacity: 0.5; margin-bottom: -15px; font-weight: 600;">End</label>
             <input type="datetime-local" id="targetInput">
             
-            <label style="font-size: 0.85rem; color: #666;">Format</label>
             <select id="unitInput">
-                <option value="hour">시 : 분 : 초</option>
-                <option value="min">분 단위 (M:S)</option>
-                <option value="sec">초 단위 (S)</option>
+                <option value="hour">H : M : S (Standard)</option>
+                <option value="min">Total Minutes</option>
+                <option value="sec">Total Seconds</option>
             </select>
             
-            <button class="btn-primary" onclick="startCountdown()">Start</button>
-            <button style="background: #f2f2f7; color: #1d1d1f; width: 100%; border-radius: 14px; padding: 14px;" onclick="closeModal()">Cancel</button>
+            <button class="btn-primary" onclick="startCountdown()" style="margin-top: 10px;">Start Countdown</button>
+            <button class="btn-secondary" onclick="closeModal()">Close</button>
         </div>
     </div>
 
     <script>
         let timerInterval = null;
-        let startTime, targetTime, unit;
+        let startTime, targetTime, unit, customTitle;
         let isDetail = true;
         let pipWindow = null;
+        let currentTheme = 'system';
 
         function updateTopClock() {
             const now = new Date();
@@ -229,12 +307,7 @@
             const s = String(now.getSeconds()).padStart(2, '0');
             const ampm = h >= 12 ? 'PM' : 'AM';
             
-            if (ampm === 'AM') {
-                document.body.classList.add('am-mode');
-            } else {
-                document.body.classList.remove('am-mode');
-            }
-
+            document.body.classList.toggle('am-mode', ampm === 'AM');
             h = h % 12 || 12;
             document.getElementById('top-time-display').innerText = `${h}:${m}`;
             document.getElementById('top-ampm-display').innerText = ampm;
@@ -246,11 +319,34 @@
         setInterval(updateTopClock, 1000);
         updateTopClock();
 
+        function cycleTheme() {
+            const themes = ['light', 'dark', 'system'];
+            currentTheme = themes[(themes.indexOf(currentTheme) + 1) % themes.length];
+            applyTheme();
+        }
+
+        function applyTheme() {
+            const root = document.documentElement;
+            const btn = document.getElementById('theme-btn');
+            if (currentTheme === 'system') {
+                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                btn.innerText = "Sys";
+            } else {
+                root.setAttribute('data-theme', currentTheme);
+                btn.innerText = currentTheme.toUpperCase();
+            }
+        }
+
+        function toggleStartInput() {
+            document.getElementById('startInput').style.display = document.getElementById('useStartToggle').checked ? 'block' : 'none';
+        }
+
         function openModal() {
             const now = new Date();
-            now.setHours(now.getHours() + 1);
-            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-            document.getElementById('targetInput').value = now.toISOString().slice(0, 16);
+            const offset = now.getTimezoneOffset() * 60000;
+            document.getElementById('startInput').value = new Date(now - offset).toISOString().slice(0, 16);
+            document.getElementById('targetInput').value = new Date(now.getTime() + 3600000 - offset).toISOString().slice(0, 16);
             document.getElementById('setupModal').style.display = 'flex';
         }
 
@@ -258,169 +354,120 @@
 
         function toggleDetail() {
             isDetail = !isDetail;
-            const label = isDetail ? "Detail ON" : "Detail OFF";
-            document.getElementById('detail-btn').innerText = label;
-            if (pipWindow) {
-                pipWindow.document.getElementById('pip-detail-btn').innerText = label;
-            }
+            document.getElementById('detail-btn').innerText = isDetail ? "Detail ON" : "Detail OFF";
             if (timerInterval) updateTimer();
         }
 
         async function enterPiP() {
             if (!timerInterval || pipWindow || !window.documentPictureInPicture) return;
-
             try {
-                pipWindow = await window.documentPictureInPicture.requestWindow({ width: 150, height: 80 });
-                
+                pipWindow = await window.documentPictureInPicture.requestWindow({ width: 240, height: 140 });
                 const style = pipWindow.document.createElement("style");
                 style.textContent = `
-                    body { 
-                        background: #ffffff; font-family: -apple-system, sans-serif; 
-                        display: flex; flex-direction: column; align-items: center; justify-content: center; 
-                        height: 100vh; margin: 0; overflow: hidden; position: relative;
-                    }
-                    #pip-display { font-size: 1.4rem; font-weight: 800; color: #05141F; margin-top: -8px; letter-spacing: -0.5px; }
-                    #pip-pct { font-size: 0.75rem; font-weight: 700; color: #515154; margin-bottom: 3px; }
-                    #pip-detail-btn { padding: 2px 6px; border-radius: 4px; border: none; background: #e8e8ed; cursor: pointer; font-size: 0.6rem; font-weight: 600; }
-                    .pip-progress-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(0,0,0,0.05); }
-                    #pip-bar { height: 100%; width: 0%; }
+                    body { background: ${getComputedStyle(document.body).getPropertyValue('--card-bg')}; color: ${getComputedStyle(document.body).getPropertyValue('--text-dark')}; 
+                    font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; text-align: center; }
+                    #p-title { font-size: 0.85rem; font-weight: 600; opacity: 0.6; margin-bottom: 2px; }
+                    #p-disp { font-size: 2.5rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -1.5px; }
+                    #p-pct { font-size: 1.2rem; font-weight: 800; color: ${getComputedStyle(document.body).getPropertyValue('--current-glow')}; }
+                    .p-bar-w { position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; background: rgba(0,0,0,0.1); }
+                    #p-bar { height: 100%; width: 0%; background: ${getComputedStyle(document.body).getPropertyValue('--current-glow')}; transition: width 0.5s; }
                 `;
                 pipWindow.document.head.appendChild(style);
-
                 const container = pipWindow.document.createElement("div");
-                container.style.textAlign = "center";
-                container.innerHTML = `
-                    <div id="pip-display">--:--:--</div>
-                    <div id="pip-pct">0%</div>
-                    <button id="pip-detail-btn">${isDetail ? "Detail ON" : "Detail OFF"}</button>
-                    <div class="pip-progress-wrap"><div id="pip-bar"></div></div>
-                `;
+                container.innerHTML = `<div id="p-title">${customTitle}</div><div id="p-disp">--:--:--</div><div id="p-pct">0%</div><div class="p-bar-w"><div id="p-bar"></div></div>`;
                 pipWindow.document.body.appendChild(container);
-
-                pipWindow.document.getElementById('pip-detail-btn').onclick = toggleDetail;
                 pipWindow.addEventListener("pagehide", () => { pipWindow = null; });
                 updateTimer();
-            } catch (e) {
-                pipWindow = null;
-            }
+            } catch (e) { pipWindow = null; }
         }
 
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") {
-                if (timerInterval && !pipWindow) {
-                    enterPiP();
-                }
-            } else {
-                if (pipWindow) {
-                    pipWindow.close();
-                    pipWindow = null;
-                }
-            }
+            if (document.visibilityState === "hidden" && timerInterval && !pipWindow) enterPiP();
+            else if (document.visibilityState === "visible" && pipWindow) { pipWindow.close(); pipWindow = null; }
         });
 
         function startCountdown() {
-            const val = document.getElementById('targetInput').value;
-            if (!val) return;
+            const tVal = document.getElementById('targetInput').value;
+            const sVal = document.getElementById('startInput').value;
+            const titleVal = document.getElementById('titleInput').value.trim();
 
-            targetTime = new Date(val).getTime();
-            startTime = new Date().getTime();
+            if (!tVal) return;
+            
+            targetTime = new Date(tVal).getTime();
+            startTime = document.getElementById('useStartToggle').checked ? new Date(sVal).getTime() : Date.now();
             unit = document.getElementById('unitInput').value;
+            customTitle = titleVal || "Time Remaining";
 
             if (targetTime <= startTime) return alert("400 Bad Request");
 
             closeModal();
-            document.getElementById('status-label').innerText = "Time Remaining";
+            document.getElementById('status-label').innerText = customTitle;
             document.getElementById('countdown-info').style.display = 'block';
             document.getElementById('main-btn').style.display = 'none';
             document.getElementById('active-actions').style.display = 'flex';
-            document.getElementById('timer-display').classList.add('timer-counting');
-
+            
             updateTimer();
-            if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(updateTimer, 1000);
         }
 
         function updateTimer() {
-            const now = new Date().getTime();
+            const now = Date.now();
             const total = targetTime - startTime;
             const remain = targetTime - now;
+            const msgEl = document.getElementById('not-started-msg');
+
+            msgEl.style.visibility = now < startTime ? 'visible' : 'hidden';
 
             if (remain <= 0) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-                const completeStr = "COMPLETE";
-                document.getElementById('timer-display').innerText = completeStr;
-                document.getElementById('timer-display').classList.remove('timer-counting');
-                document.getElementById('timer-display').style.color = 'var(--primary)';
+                clearInterval(timerInterval); timerInterval = null;
+                document.getElementById('timer-display').innerText = "COMPLETE";
                 document.getElementById('progress-bar').style.width = "100%";
                 document.getElementById('progress-percent').innerText = "100%";
-                document.title = "Count Down";
-                
-                if (pipWindow) {
-                    pipWindow.document.getElementById('pip-display').innerText = completeStr;
-                    pipWindow.document.getElementById('pip-pct').innerText = "100%";
-                    pipWindow.document.getElementById('pip-bar').style.width = "100%";
-                }
+                document.title = `COMPLETE • 100%`;
+                msgEl.style.visibility = 'hidden';
                 return;
             }
 
-            const rawProgress = Math.min(((now - startTime) / total) * 100, 100);
+            let rawProgress = now < startTime ? 0 : Math.min(((now - startTime) / total) * 100, 100);
             const progressText = isDetail ? rawProgress.toFixed(1) + "%" : Math.floor(rawProgress) + "%";
             document.getElementById('progress-percent').innerText = progressText;
             document.getElementById('progress-bar').style.width = rawProgress + "%";
 
             const sec = Math.floor(remain / 1000);
-            let displayStr = "";
-
+            let dStr = "";
             if (unit === "hour") {
-                if (isDetail) {
-                    const h = Math.floor(sec / 3600);
-                    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-                    const s = String(sec % 60).padStart(2, '0');
-                    displayStr = `${h}:${m}:${s}`;
-                } else {
-                    const totalMin = Math.ceil(sec / 60);
-                    const h = Math.floor(totalMin / 60);
-                    const m = String(totalMin % 60).padStart(2, '0');
-                    displayStr = `${h}:${m}`;
-                }
+                const h = Math.floor(sec / 3600);
+                const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                dStr = isDetail ? `${h}:${m}:${s}` : `${h}:${m}`;
             } else if (unit === "min") {
-                displayStr = isDetail ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${Math.ceil(sec / 60)}`;
-            } else {
-                displayStr = `${sec}`;
-            }
+                dStr = isDetail ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${Math.ceil(sec / 60)}`;
+            } else { dStr = `${sec}`; }
 
-            document.getElementById('timer-display').innerText = displayStr;
-            document.title = `${displayStr} • ${progressText}`;
+            document.getElementById('timer-display').innerText = dStr;
+            document.title = `${dStr} • ${progressText}`;
 
             if (pipWindow) {
-                const pipBar = pipWindow.document.getElementById('pip-bar');
-                const pipDisplay = pipWindow.document.getElementById('pip-display');
-                const pipPct = pipWindow.document.getElementById('pip-pct');
-                if (pipDisplay) pipDisplay.innerText = displayStr;
-                if (pipPct) pipPct.innerText = progressText;
-                if (pipBar) {
-                    pipBar.style.width = rawProgress + "%";
-                    pipBar.style.backgroundColor = getComputedStyle(document.body).getPropertyValue('--current-glow');
-                }
+                pipWindow.document.getElementById('p-disp').innerText = dStr;
+                pipWindow.document.getElementById('p-pct').innerText = progressText;
+                pipWindow.document.getElementById('p-bar').style.width = rawProgress + "%";
             }
         }
 
         function resetAll() {
             if (pipWindow) { pipWindow.close(); pipWindow = null; }
             if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-            isDetail = true;
             document.title = "Count Down";
-            document.getElementById('detail-btn').innerText = "Detail ON";
             document.getElementById('status-label').innerText = "Now";
             document.getElementById('countdown-info').style.display = 'none';
             document.getElementById('main-btn').style.display = 'block';
             document.getElementById('active-actions').style.display = 'none';
-            document.getElementById('progress-bar').style.width = "0%";
-            document.getElementById('timer-display').classList.remove('timer-counting');
-            document.getElementById('timer-display').style.color = 'var(--text-dark)';
+            document.getElementById('not-started-msg').style.visibility = 'hidden';
             updateTopClock();
         }
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (currentTheme === 'system') applyTheme(); });
+        applyTheme();
     </script>
 </body>
 </html>
